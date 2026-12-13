@@ -49,7 +49,7 @@ pnpm build
 
 ```sh
 pnpm build
-npx cap sync
+pnpm exec cap sync
 ```
 
 Команды `pnpm android` и `pnpm ios` (`cap add`) нужны только для нового проекта без папок `android/` и `ios/`.
