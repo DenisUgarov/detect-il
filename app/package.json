@@ -1,6 +1,6 @@
 {
-  "name": "detect-il", "version": "0.4.16", "private": true, "type": "module",
+  "name": "detect-il", "version": "0.4.17", "private": true, "type": "module",
   "scripts": {"dev": "vite --host 127.0.0.1", "build": "vite build", "test": "node --test tests/*.test.js", "android": "cap add android", "ios": "cap add ios", "sync": "cap sync"},
-  "dependencies": {"@capacitor/core": "^8.0.0", "@capacitor/geolocation": "^8.0.0", "maplibre-gl": "^5.0.0", "@turf/turf": "^7.0.0", "lucide": "^0.468.0", "proj4": "2.23.0"},
+  "dependencies": {"@capacitor/core": "^8.0.0", "@capacitor/geolocation": "^8.0.0", "maplibre-gl": "^5.24.1", "@turf/turf": "^7.0.0", "lucide": "^0.468.0", "proj4": "2.23.0"},
   "devDependencies": {"vite": "^7.0.0", "@capacitor/cli": "^8.0.0", "@capacitor/android": "^8.0.0", "@capacitor/ios": "^8.0.0"}
 }

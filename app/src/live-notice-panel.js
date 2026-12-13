@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import {bbox, pointOnFeature} from '@turf/turf';
-import {CITY_SOURCE, REVIEW_FEED, REFRESH_INTERVAL, cityQuery, readCityNotices, readReviewedNotices} from './live-notices.js';
+import {CITY_SOURCE, REVIEW_FEED, REFRESH_INTERVAL, cityQuery, readCityNotices, readReviewedNotices, reviewedFeedStaleSince} from './live-notices.js';
 import {noticeCopy} from './live-notice-copy.js';
 import {translator} from './i18n.js';
 import {officialCopy} from './official-copy.js';
@@ -185,6 +185,8 @@ export function openLiveNoticePanel({language, panel, overlay, inspectOnGovMap})
     catch { status.push(copy.cityError); }
     try { if (reviewPayload) notices.push(...readReviewedNotices(reviewPayload, now)); else if (checkedAt) status.push(copy.reviewedError); }
     catch { status.push(copy.reviewedError); }
+    const staleSince = reviewPayload ? reviewedFeedStaleSince(reviewPayload, now) : null;
+    if (staleSince) status.push(copy.reviewedStale.replace('{date}', time.format(staleSince)));
     refresh.textContent = status.join(' · ') || copy.loading;
     notices.sort((first, second) => Number(second.status === 'window') - Number(first.status === 'window'));
     data = {type:'FeatureCollection', features:notices.filter(record => record.geometry).map(record => ({

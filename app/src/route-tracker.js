@@ -2,6 +2,8 @@ import {Capacitor} from '@capacitor/core';
 import {Geolocation} from '@capacitor/geolocation';
 
 const STORAGE_KEY='detect-il.routes.v1';
+const DRAFT_KEY='detect-il.routes.draft.v1';
+const DRAFT_INTERVAL=15000;
 const activeLine={type:'FeatureCollection',features:[]};
 
 const distanceMeters=(a,b)=>{
@@ -31,17 +33,31 @@ export function routeGeoJSON(route){
 function readRoutes(){
  try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(value)?value:[]}catch{return []}
 }
-function writeRoutes(routes){localStorage.setItem(STORAGE_KEY,JSON.stringify(routes.slice(0,50)))}
+// Returns false instead of throwing when the phone's web storage is full or blocked.
+export function writeRoutes(routes,storage=globalThis.localStorage){
+ try{storage.setItem(STORAGE_KEY,JSON.stringify(routes.slice(0,50)));return true}catch{return false}
+}
+export function saveDraft(draft,storage=globalThis.localStorage){
+ try{storage.setItem(DRAFT_KEY,JSON.stringify(draft));return true}catch{return false}
+}
+export function clearDraft(storage=globalThis.localStorage){try{storage.removeItem(DRAFT_KEY)}catch{}}
+// An unfinished recording left by a crash or by Android closing the app.
+export function readDraft(storage=globalThis.localStorage){
+ try{
+  const draft=JSON.parse(storage.getItem(DRAFT_KEY));
+  return draft&&Number.isFinite(draft.startedAt)&&Array.isArray(draft.points)&&draft.points.length>=2&&draft.points.every(p=>Array.isArray(p?.coords)&&p.coords.length===2&&p.coords.every(Number.isFinite))?draft:null;
+ }catch{return null}
+}
 const formatDistance=m=>m<1000?`${Math.round(m)} м`:`${(m/1000).toFixed(2)} км`;
 const formatDuration=ms=>{const mins=Math.max(1,Math.round(ms/60000));return mins<60?`${mins} мин`:`${Math.floor(mins/60)} ч ${mins%60} мин`};
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition}){
  const copies={
-  ru:{title:'Запись маршрута',local:'Сохранится только на этом телефоне',start:'Начать',stop:'Завершить',library:'Сохранённые маршруты',points:'точек',waiting:'GPS временно недоступен — запись ожидает сигнал',saved:'Маршрут сохранён',routes:'Мои маршруты'},
-  en:{title:'Route recording',local:'Saved only on this phone',start:'Start',stop:'Finish',library:'Saved routes',points:'points',waiting:'GPS is temporarily unavailable — recording is waiting for a signal',saved:'Route saved',routes:'My routes'},
-  he:{title:'הקלטת מסלול',local:'נשמר רק בטלפון הזה',start:'התחלה',stop:'סיום',library:'מסלולים שמורים',points:'נקודות',waiting:'ה-GPS אינו זמין כרגע — ההקלטה ממתינה לאות',saved:'המסלול נשמר',routes:'המסלולים שלי'},
-  ar:{title:'تسجيل المسار',local:'يُحفظ على هذا الهاتف فقط',start:'بدء',stop:'إنهاء',library:'المسارات المحفوظة',points:'نقاط',waiting:'GPS غير متاح مؤقتًا — التسجيل ينتظر الإشارة',saved:'تم حفظ المسار',routes:'مساراتي'}
+  ru:{title:'Запись маршрута',notStarted:'Маршрут не начат',notStartedText:'Разрешите доступ к геолокации при использовании приложения. Контакты, фотографии и другие данные не требуются.',notSaved:'Маршрут не сохранён',tooFew:'Получено слишком мало точек GPS. Выйдите на открытое место и попробуйте снова.',savedText:'Маршрут хранится только на этом устройстве. Перед отправкой помните: файл содержит точные координаты.',storageFull:'Память приложения заполнена, маршрут не удалось сохранить. Отправьте его себе сейчас, иначе он пропадёт после закрытия окна. Затем удалите старые маршруты.',shareNow:'Поделиться маршрутом',recovered:'Восстановлен незавершённый маршрут',recoveredName:'восстановлен',deleteConfirm:'Удалить?',share:'Поделиться маршрутом',remove:'Удалить маршрут',name:'Маршрут',privacy:'Хранятся только на этом устройстве. При отправке получатель увидит точную траекторию.',empty:'Пока нет маршрутов',emptyText:'Начните запись на главном экране. Траектория появится здесь после завершения.',local:'Сохранится только на этом телефоне',start:'Начать',stop:'Завершить',library:'Сохранённые маршруты',points:'точек',waiting:'GPS временно недоступен — запись ожидает сигнал',saved:'Маршрут сохранён',routes:'Мои маршруты'},
+  en:{title:'Route recording',notStarted:'Route not started',notStartedText:'Allow location access while using the app. Contacts, photos and other data are not needed.',notSaved:'Route not saved',tooFew:'Too few GPS points were received. Move to an open area and try again.',savedText:'The route is stored only on this device. Before sending it, remember that the file contains exact coordinates.',storageFull:'App storage is full and the route could not be saved. Send it to yourself now or it will be lost when this window closes. Then delete old routes.',shareNow:'Share route',recovered:'An unfinished route was recovered',recoveredName:'recovered',deleteConfirm:'Delete?',share:'Share route',remove:'Delete route',name:'Route',privacy:'Stored only on this device. A recipient will see the exact track.',empty:'No routes yet',emptyText:'Start recording on the main screen. The track appears here when you finish.',local:'Saved only on this phone',start:'Start',stop:'Finish',library:'Saved routes',points:'points',waiting:'GPS is temporarily unavailable — recording is waiting for a signal',saved:'Route saved',routes:'My routes'},
+  he:{title:'הקלטת מסלול',notStarted:'המסלול לא התחיל',notStartedText:'אפשרו גישה למיקום בזמן השימוש ביישומון. אין צורך באנשי קשר, תמונות או נתונים אחרים.',notSaved:'המסלול לא נשמר',tooFew:'התקבלו מעט מדי נקודות GPS. צאו לשטח פתוח ונסו שוב.',savedText:'המסלול נשמר רק במכשיר הזה. לפני שליחה זכרו שהקובץ מכיל קואורדינטות מדויקות.',storageFull:'זיכרון היישומון מלא והמסלול לא נשמר. שלחו אותו לעצמכם עכשיו, אחרת הוא יאבד עם סגירת החלון. לאחר מכן מחקו מסלולים ישנים.',shareNow:'שיתוף המסלול',recovered:'שוחזר מסלול שלא הסתיים',recoveredName:'שוחזר',deleteConfirm:'למחוק?',share:'שיתוף המסלול',remove:'מחיקת המסלול',name:'מסלול',privacy:'נשמרים רק במכשיר הזה. הנמען יראה את המסלול המדויק.',empty:'אין עדיין מסלולים',emptyText:'התחילו הקלטה במסך הראשי. המסלול יופיע כאן בסיום.',local:'נשמר רק בטלפון הזה',start:'התחלה',stop:'סיום',library:'מסלולים שמורים',points:'נקודות',waiting:'ה-GPS אינו זמין כרגע — ההקלטה ממתינה לאות',saved:'המסלול נשמר',routes:'המסלולים שלי'},
+  ar:{title:'تسجيل المسار',notStarted:'لم يبدأ المسار',notStartedText:'اسمح بالوصول إلى الموقع أثناء استخدام التطبيق. لا حاجة إلى جهات الاتصال أو الصور أو بيانات أخرى.',notSaved:'لم يُحفظ المسار',tooFew:'تم استلام عدد قليل جدًا من نقاط GPS. انتقل إلى مكان مفتوح وحاول مرة أخرى.',savedText:'يُحفظ المسار على هذا الجهاز فقط. قبل إرساله تذكّر أن الملف يحتوي على إحداثيات دقيقة.',storageFull:'ذاكرة التطبيق ممتلئة ولم يُحفظ المسار. أرسله إلى نفسك الآن وإلا سيضيع عند إغلاق هذه النافذة. ثم احذف المسارات القديمة.',shareNow:'مشاركة المسار',recovered:'تمت استعادة مسار غير مكتمل',recoveredName:'مستعاد',deleteConfirm:'حذف؟',share:'مشاركة المسار',remove:'حذف المسار',name:'مسار',privacy:'تُحفظ على هذا الجهاز فقط. سيرى المستلم المسار الدقيق.',empty:'لا توجد مسارات بعد',emptyText:'ابدأ التسجيل من الشاشة الرئيسية. سيظهر المسار هنا عند الانتهاء.',local:'يُحفظ على هذا الهاتف فقط',start:'بدء',stop:'إنهاء',library:'المسارات المحفوظة',points:'نقاط',waiting:'GPS غير متاح مؤقتًا — التسجيل ينتظر الإشارة',saved:'تم حفظ المسار',routes:'مساراتي'}
  };
  let language='ru',copy=copies.ru;
  const card=document.createElement('section');
@@ -50,14 +66,14 @@ export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition
  document.querySelector('#details').after(card);
  createIcons({icons});
 
- let watchId=null,startedAt=0,points=[],lastAcceptedAt=0;
+ let watchId=null,startedAt=0,points=[],lastAcceptedAt=0,lastDraftAt=0,recoveredNotice=false;
  const sourceData=()=>points.length<2?activeLine:{type:'FeatureCollection',features:[{type:'Feature',properties:{active:true},geometry:{type:'LineString',coordinates:points.map(p=>p.coords)}}]};
  const setMapData=()=>map?.getSource('route-track')?.setData(sourceData());
  const update=()=>{
   const recording=watchId!==null;
   card.classList.toggle('recording',recording);
   document.querySelector('#route-start').innerHTML=recording?`${icon('square')} ${copy.stop}`:`${icon('play')} ${copy.start}`;
-  document.querySelector('#route-summary').textContent=recording?`${formatDistance(routeDistance(points))} · ${formatDuration(Date.now()-startedAt)} · ${points.length} ${copy.points}`:copy.local;
+  document.querySelector('#route-summary').textContent=recording?`${formatDistance(routeDistance(points))} · ${formatDuration(Date.now()-startedAt)} · ${points.length} ${copy.points}`:recoveredNotice?copy.recovered:copy.local;
   createIcons({icons});
  };
  const addPoint=position=>{
@@ -67,6 +83,7 @@ export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition
   const previous=points.at(-1);
   if(previous&&now-lastAcceptedAt<3000&&distanceMeters(previous.coords,coords)<4)return;
   points.push({coords,accuracy:Math.round(position.coords.accuracy),timestamp:now});lastAcceptedAt=now;
+  if(points.length>=2&&Date.now()-lastDraftAt>=DRAFT_INTERVAL){lastDraftAt=Date.now();saveDraft({startedAt,points});}
   setMapData();update();onPosition?.(coords,position.coords.accuracy,now);
  };
  const requestLocation=async()=>{
@@ -80,26 +97,36 @@ export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition
  const start=async()=>{
   const button=document.querySelector('#route-start');button.disabled=true;
   try{
-   await requestLocation();startedAt=Date.now();points=[];lastAcceptedAt=0;setMapData();
+   await requestLocation();startedAt=Date.now();points=[];lastAcceptedAt=0;lastDraftAt=0;recoveredNotice=false;clearDraft();setMapData();
    watchId=await Geolocation.watchPosition({enableHighAccuracy:true,maximumAge:2000,timeout:15000},(position,error)=>{if(position)addPoint(position);if(error)document.querySelector('#route-summary').textContent=copy.waiting});
    update();
-  }catch{panel('Маршрут не начат','<p>Разрешите доступ к геолокации при использовании приложения. Контакты, фотографии и другие данные не требуются.</p>')}
+  }catch{panel(copy.notStarted,`<p>${copy.notStartedText}</p>`)}
   finally{button.disabled=false}
  };
  const stop=async()=>{
   const id=watchId;watchId=null;if(id!==null)await Geolocation.clearWatch({id:String(id)}).catch(()=>{});
   const endedAt=Date.now();
   if(points.length>=2){
-   const routes=readRoutes();routes.unshift({id:crypto.randomUUID?.()||String(endedAt),name:`Маршрут ${new Date(startedAt).toLocaleDateString()}`,startedAt,endedAt,points});writeRoutes(routes);
-   panel(copy.saved,`<div class="route-saved"><b>${formatDistance(routeDistance(points))}</b><span>${formatDuration(endedAt-startedAt)} · ${points.length} GPS ${copy.points}</span><p>Маршрут хранится только на этом устройстве. Перед отправкой помните: файл содержит точные координаты.</p><button class="details-button" id="open-routes">${copy.routes} ${icon('chevron-right')}</button></div>`);
+   const route={id:crypto.randomUUID?.()||String(endedAt),name:`${copy.name} ${new Date(startedAt).toLocaleDateString(language)}`,startedAt,endedAt,points};
+   const routes=readRoutes();routes.unshift(route);
+   if(!writeRoutes(routes)){
+    // Keep the draft so the track is not lost, and offer to send it right away.
+    saveDraft({startedAt,points});
+    panel(copy.notSaved,`<p>${copy.storageFull}</p><button class="details-button" id="share-unsaved">${copy.shareNow} ${icon('share-2')}</button><button class="details-button" id="open-routes">${copy.routes} ${icon('chevron-right')}</button>`);
+    document.querySelector('#share-unsaved').onclick=()=>shareRoute(route);
+    document.querySelector('#open-routes').onclick=openLibrary;
+    update();return;
+   }
+   clearDraft();
+   panel(copy.saved,`<div class="route-saved"><b>${formatDistance(routeDistance(points))}</b><span>${formatDuration(endedAt-startedAt)} · ${points.length} GPS ${copy.points}</span><p>${copy.savedText}</p><button class="details-button" id="open-routes">${copy.routes} ${icon('chevron-right')}</button></div>`);
    document.querySelector('#open-routes').onclick=openLibrary;
-  }else panel('Маршрут не сохранён','<p>Получено слишком мало точек GPS. Выйдите на открытое место и попробуйте снова.</p>');
+  }else{clearDraft();panel(copy.notSaved,`<p>${copy.tooFew}</p>`);}
   update();
  };
  const shareRoute=async route=>{
   const geo=JSON.stringify(routeGeoJSON(route),null,2);
   const blob=new Blob([geo],{type:'application/geo+json'});
-  const file=new File([blob],`${route.name.replace(/[^a-zа-яё0-9]+/gi,'-')}.geojson`,{type:'application/geo+json'});
+  const file=new File([blob],`${(route.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'route')}.geojson`,{type:'application/geo+json'});
   const first=route.points[0]?.coords,last=route.points.at(-1)?.coords;
   const mapLink=first&&last?`https://www.google.com/maps/dir/${first[1]},${first[0]}/${last[1]},${last[0]}`:'';
   const text=`${route.name}\n${formatDistance(routeDistance(route.points))} · ${formatDuration(routeDuration(route))}\n${mapLink}\nТочные координаты находятся в приложенном GeoJSON.`;
@@ -113,10 +140,14 @@ export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition
  };
  function openLibrary(){
   const routes=readRoutes();
-  panel(copy.routes,routes.length?`<p class="route-privacy">Хранятся только на этом устройстве. При отправке получатель увидит точную траекторию.</p><div class="route-list">${routes.map((r,i)=>`<article class="route-row"><div><b>${escapeHtml(r.name)}</b><span>${new Date(r.startedAt).toLocaleString(language)} · ${formatDistance(routeDistance(r.points))} · ${formatDuration(routeDuration(r))}</span></div><button data-route-share="${i}" aria-label="Поделиться маршрутом">${icon('share-2')}</button><button data-route-delete="${i}" aria-label="Удалить маршрут">${icon('trash-2')}</button></article>`).join('')}</div>`:'<div class="empty-routes">'+icon('route')+'<b>Пока нет маршрутов</b><p>Начните запись на главном экране. Траектория появится здесь после завершения.</p></div>');
+  panel(copy.routes,routes.length?`<p class="route-privacy">${copy.privacy}</p><div class="route-list">${routes.map((r,i)=>`<article class="route-row"><div><b>${escapeHtml(r.name)}</b><span>${new Date(r.startedAt).toLocaleString(language)} · ${formatDistance(routeDistance(r.points))} · ${formatDuration(routeDuration(r))}</span></div><button data-route-share="${i}" aria-label="${copy.share}">${icon('share-2')}</button><button data-route-delete="${i}" aria-label="${copy.remove}">${icon('trash-2')}</button></article>`).join('')}</div>`:'<div class="empty-routes">'+icon('route')+`<b>${copy.empty}</b><p>${copy.emptyText}</p></div>`);
   createIcons({icons});
   document.querySelectorAll('[data-route-share]').forEach(b=>b.onclick=()=>shareRoute(routes[Number(b.dataset.routeShare)]));
-  document.querySelectorAll('[data-route-delete]').forEach(b=>b.onclick=()=>{routes.splice(Number(b.dataset.routeDelete),1);writeRoutes(routes);openLibrary()});
+  document.querySelectorAll('[data-route-delete]').forEach(b=>b.onclick=()=>{
+   // Two taps: the first arms the button for 4 seconds, the second deletes.
+   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.classList.add('confirm-delete');b.textContent=copy.deleteConfirm;setTimeout(()=>{if(b.isConnected&&b.dataset.armed==='1'){b.dataset.armed='';b.classList.remove('confirm-delete');b.innerHTML=icon('trash-2');createIcons({icons});}},4000);return;}
+   routes.splice(Number(b.dataset.routeDelete),1);writeRoutes(routes);openLibrary();
+  });
  }
  document.querySelector('#route-start').onclick=()=>watchId===null?start():stop();
  document.querySelector('#route-library').onclick=openLibrary;
@@ -125,5 +156,12 @@ export function installRouteTracker({map,panel,icon,icons,createIcons,onPosition
  if(map){map.on('load',restoreRoute);map.on('style.load',restoreRoute);if(map.isStyleLoaded())restoreRoute();}
  window.addEventListener('beforeunload',()=>{if(watchId!==null)Geolocation.clearWatch({id:String(watchId)}).catch(()=>{})});
  update();
+ const draft=readDraft();
+ if(draft){
+  const endedAt=draft.points.at(-1).timestamp||draft.startedAt;
+  const routes=readRoutes();
+  routes.unshift({id:crypto.randomUUID?.()||String(endedAt),name:`${copy.name} ${new Date(draft.startedAt).toLocaleDateString(language)} · ${copy.recoveredName}`,startedAt:draft.startedAt,endedAt,points:draft.points});
+  if(writeRoutes(routes)){clearDraft();recoveredNotice=true;update();}
+ }
  return {openLibrary,readRoutes};
 }

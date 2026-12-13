@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readCityNotices, readReviewedNotices} from '../src/live-notices.js';
+import {readCityNotices, readReviewedNotices, reviewedFeedStaleSince} from '../src/live-notices.js';
 
 const line = {type:'LineString', coordinates:[[34.8,32.08],[34.81,32.09]]};
 const city = (overrides = {}, geometry = line) => ({
@@ -48,4 +48,16 @@ test('reviewed public boundaries require a period and an official link, and expi
   assert.deepEqual(read({cancelled:true}), []);
   assert.deepEqual(read({url:'https://t.me/OtherChannel/123'}), []);
   assert.deepEqual(read({url:'https://www.gov.il.example/closure'}), []);
+});
+
+test('A reviewed feed whose entries are all past review is reported as stale',()=>{
+ const now=Date.parse('2026-12-13T12:00:00Z');
+ const payload={schema:1,notices:[
+  {source:'parks',kind:'trail',place:'A',url:'https://www.parks.org.il/a',publishedAt:'2026-11-27T05:49:03Z',reviewUntil:'2026-11-30T05:49:03Z'},
+  {source:'parks',kind:'access',place:'B',url:'https://www.parks.org.il/b',publishedAt:'2026-11-23T09:45:27Z',reviewUntil:'2026-11-29T09:45:27Z'}
+ ]};
+ assert.equal(readReviewedNotices(payload,now).length,0);
+ assert.equal(reviewedFeedStaleSince(payload,now),Date.parse('2026-11-30T05:49:03Z'));
+ assert.equal(reviewedFeedStaleSince(payload,Date.parse('2026-11-28T00:00:00Z')),null);
+ assert.equal(reviewedFeedStaleSince({schema:1,notices:[]},now),null);
 });

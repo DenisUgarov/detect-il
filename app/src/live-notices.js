@@ -180,3 +180,13 @@ export const cityQuery = (() => {
   });
   return `${CITY_LAYER}/query?${params}`;
 })();
+
+// The reviewed feed is curated by hand. When every entry is past its review date the
+// app must say the feed is stale instead of showing an empty list that looks like "no closures".
+export function reviewedFeedStaleSince(payload, now = Date.now()) {
+  if (payload?.schema !== 1 || !Array.isArray(payload.notices)) return null;
+  const reviews = payload.notices.map(notice => instant(notice?.reviewUntil)).filter(Number.isFinite);
+  if (!reviews.length) return null;
+  const latest = Math.max(...reviews);
+  return latest <= now ? latest : null;
+}

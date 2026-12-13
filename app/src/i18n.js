@@ -1,5 +1,6 @@
 // Prototype translations. Safety/legal copy needs native-speaker review before release.
 import {extraTexts} from './translations-extra.js';
+import {privacyNotes} from './privacy-copy.js';
 const keys='mapTitle layers language map sources privacy check details mines antiquities military nature cartography streets satellite topo relief threeD exact close unknown danger permit demo selected position sourceLink resolution accuracy safety grid loading'.split(' ');
 const rows={
  ru:['Карта поиска','Слои карты','Язык','Карта','Источники','Приватность','Проверить моё место','Причины и источники','Мины и боеприпасы','Древности','Военные территории','Природные территории','Светлая карта','Подробная карта','Спутник','Топографическая карта','Тени рельефа','Рельеф 3D','Исходные границы','Закрыть','Не подтверждено','Опасность взрыва','Нужна проверка разрешений','ДЕМО','Выбранная точка','Моё место','Открыть источник','Размер ячейки','Точность GPS','Безопасность','Квадратная сетка','Определяем место…'],
@@ -33,6 +34,8 @@ const textRows={
 };
 export const languageNames={he:'עברית',ar:'العربية',ru:'Русский',en:'English',am:'አማርኛ',fr:'Français',es:'Español',yi:'ייִדיש',uk:'Українська',ro:'Română',fil:'Filipino',th:'ไทย',ne:'नेपाली',hi:'हिन्दी',ti:'ትግርኛ',si:'සිංහල',ta:'தமிழ்'};
 Object.assign(textRows,extraTexts);
+const privacyIndex=textKeys.indexOf('privacyText');
+for(const [code,note] of Object.entries(privacyNotes))if(textRows[code])textRows[code]=Object.assign([...textRows[code]],{[privacyIndex]:note});
 export const dictionaries=Object.fromEntries(Object.keys(rows).map(code=>[code,Object.fromEntries([...keys.map((k,i)=>[k,rows[code][i]]),...textKeys.map((k,i)=>[k,textRows[code]?.[i]??textRows.en[i]])])]));
 export function directionFor(code){return ['he','ar','yi'].includes(code)?'rtl':'ltr';}
 export function translator(code){return key=>dictionaries[code]?.[key]??dictionaries.en[key]??key;}

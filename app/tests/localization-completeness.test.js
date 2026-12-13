@@ -24,3 +24,14 @@ test('Hebrew update and GovMap status are not Russian fallbacks',()=>{
  assert.equal(officialCopies.he.title,'שכבת העתיקות הרשמית');
  assert.doesNotMatch(`${updateCopies.he.label} ${officialCopies.he.text}`,/[А-Яа-яЁё]/);
 });
+
+test('Privacy line exists in every language and admits local route storage',async()=>{
+ const {privacyNotes}=await import('../src/privacy-copy.js');
+ const {translator}=await import('../src/i18n.js');
+ for(const language of Object.keys(languageNames)){
+  assert.ok(privacyNotes[language],`missing privacy note for ${language}`);
+  assert.equal(translator(language)('privacyText'),privacyNotes[language]);
+ }
+ assert.match(privacyNotes.ru,/маршрут/);
+ assert.doesNotMatch(privacyNotes.ru,/без .*записи координат/);
+});
