@@ -1,0 +1,60 @@
+/* Native layouts: compact phones remain stacked; tablets use the map and
+   inspection panel side by side in either orientation. */
+@media (min-width:700px){
+ .native-app{overflow:hidden}
+ .native-app .phone,.native-app .phone.android{
+  display:grid;
+  grid-template-columns:minmax(0,1.45fr) minmax(340px,.85fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  width:100%;height:100dvh;min-height:0;overflow:hidden;
+  padding-top:env(safe-area-inset-top);
+ }
+ .native-app .app-head{grid-column:1/-1;grid-row:1;padding-inline:max(24px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-right))}
+ .native-app .map-wrap{grid-column:1;grid-row:2/4;height:auto;min-height:0;flex:none}
+ .native-app .sheet{grid-column:2;grid-row:2;overflow:auto;border-radius:0;padding:22px 24px;overscroll-behavior:contain}
+ .native-app .sheet .handle{display:none}
+ .native-app .bottom-nav{grid-column:2;grid-row:3;padding:9px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 16px}
+ .native-app .overlay{inset:calc(env(safe-area-inset-top) + 86px) 0 0 55%;padding:28px;box-shadow:-12px 0 35px #1838521a}
+ .native-app .zone-popover{top:112px;left:calc(55% + 16px);right:16px;max-height:calc(100dvh - 130px)}
+ .native-app .map-buttons{right:18px;top:18px}
+ .native-app .map-badge{left:18px;top:18px}
+ .native-app .map-metrics{left:18px;top:55px}
+ .native-app .temporal-button{left:18px;top:85px}
+ .native-app .legend{left:18px;bottom:40px}
+ .native-app .result h3{font-size:23px}
+ .native-app .result p{font-size:14px}
+}
+@media (min-width:1000px){
+ .native-app .phone,.native-app .phone.android{grid-template-columns:minmax(0,1.65fr) minmax(390px,.72fr)}
+ .native-app .overlay{left:auto;width:min(480px,42vw)}
+ .native-app .zone-popover{left:auto;width:min(460px,40vw)}
+ .native-app .sheet{padding:28px 30px}
+ .native-app .app-head{padding-block:22px}
+}
+@media (min-width:700px) and (max-height:600px){
+ .native-app .app-head{padding-block:10px}
+ .native-app .app-head h2{font-size:23px}
+ .native-app .app-head p{display:none}
+ .native-app .sheet{padding-block:14px}
+ .native-app .risk-note{min-height:46px;padding-block:8px}
+ .native-app .route-card{margin-top:7px;padding-block:8px}
+ .native-app .gps{min-height:44px;margin-top:8px}
+ .native-app .privacy-line,.native-app .app-about{margin-top:4px;padding-top:4px}
+}
+@media (max-width:360px){
+ .native-app .app-head{padding:14px 15px 12px}
+ .native-app .app-head h2{font-size:23px}
+ .native-app .iconbutton{width:38px;height:38px}
+ .native-app .map-wrap{min-height:225px;height:34dvh}
+ .native-app .sheet{padding:11px 15px 14px}
+ .native-app .result h3{font-size:18px}
+ .native-app .result p{font-size:11px}
+ .native-app .bottom-nav{padding-top:6px}
+}
+
+/* Leave the inspection sheet in the page flow on phones. */
+@media (max-width:699px){
+ .native-app{overflow-y:auto}
+ .native-app .map-wrap{flex:0 0 auto;height:67dvh;min-height:min(350px,72dvh)}
+ .native-app .overlay{position:fixed;inset:0;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}
