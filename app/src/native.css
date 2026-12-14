@@ -1,0 +1,9 @@
+/* External preview tools do not appear inside the mobile application. */
+.native-app .top,.native-app .intro,.native-app .footer,.native-app .statusbar{display:none}
+.native-app .workspace{padding:0;max-width:none}
+.native-app .layout{display:block;margin:0}
+.native-app .phone,.native-app .phone.android{width:100%;border:0;border-radius:0;box-shadow:none;min-height:100dvh;padding-top:env(safe-area-inset-top);display:flex;flex-direction:column}
+.native-app .map-wrap{height:42dvh;min-height:260px;flex:1}
+.native-app .sheet{min-height:0}
+.native-app .bottom-nav{padding-bottom:max(17px,env(safe-area-inset-bottom))}
+.native-app .overlay{inset:env(safe-area-inset-top) 0 0}

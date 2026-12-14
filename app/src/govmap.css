@@ -1,0 +1,115 @@
+.govmap-mode #map{visibility:visible}
+body:not(.development-map) .map-wrap > :not(.govmap-viewer),
+body:not(.development-map) #layers,
+body:not(.development-map) .intro .scenarios,
+body:not(.development-map) .intro .note {display:none}
+.map-mode-switch{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;display:flex;padding:3px;background:rgba(255,255,255,.94);border:1px solid #d8e1e8;border-radius:12px;box-shadow:0 4px 18px #102f4b28;backdrop-filter:blur(12px)}
+.map-mode-switch button{border:0;background:transparent;color:#526779;padding:7px 11px;border-radius:9px;font-size:10px;font-weight:700;white-space:nowrap}
+.map-mode-switch button.active{background:#116bd7;color:#fff;box-shadow:0 2px 6px #0b5bb62b}
+.govmap-mode .map-buttons{display:flex}
+.govmap-mode .map-badge{z-index:11;top:auto;bottom:43px;left:12px;background:#fff7df;border:1px solid #e7bd57;color:#704d08}
+.govmap-mode .legend{z-index:11;bottom:8px;color:#704d08}
+.govmap-mode .map-error{z-index:13}
+.govmap-mode .map-metrics,.govmap-mode .temporal-button{display:none!important}
+.govmap-launch{position:absolute;z-index:12;left:50%;top:52px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 110px);padding:9px 12px;border-radius:12px;background:rgba(15,91,188,.95);color:#fff;text-decoration:none;text-align:center;font-size:10px;font-weight:750;line-height:1.25;box-shadow:0 4px 16px #10396335}
+.govmap-viewer {
+ position:absolute;
+ inset:0;
+ z-index:20;
+ display:grid;
+ grid-template-rows:auto minmax(0,1fr);
+ background:#e4e9ee;
+ color:#203449;
+}
+.govmap-viewer[hidden] {display:none}
+.govmap-viewer header {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ padding:4px 10px;
+}
+.govmap-viewer header div {display:grid;gap:2px}
+.govmap-viewer header a {color:inherit;font-size:13px;font-weight:700}
+.govmap-viewer header span {font-size:11px;line-height:1.35}
+#govmap-layers {flex:none}
+.govmap-layer-form {display:grid;gap:8px}
+.govmap-layer-option {display:grid;gap:5px;padding-block-end:9px;border-bottom:1px solid var(--line,#a2b1be)}
+.govmap-layer-option .switch-row {margin:0;padding-block:8px;border:0;min-height:44px}
+.govmap-layer-option input {flex:none}
+.govmap-layer-option small {line-height:1.45}
+.govmap-layer-option a,.govmap-guidance a {color:var(--blue,#1666ae)}
+.govmap-guidance {padding-inline-start:1.25rem}
+.govmap-guidance li {margin-block:8px}
+.govmap-switch-back {
+ flex:none;
+ border:1px solid #94abc1;
+ border-radius:10px;
+ padding:9px 10px;
+ color:inherit;
+ background:transparent;
+ font-size:12px;
+ font-weight:700;
+}
+.govmap-map {position:relative;min-height:0}
+#govmap-frame-host {height:100%}
+.govmap-viewer iframe {
+ display:block;
+ width:100%;
+ height:100%;
+ border:0;
+}
+/* Cover the embedded mobile GPS control without covering the basemap switcher. */
+.govmap-position-control {
+ position:absolute;
+ direction:ltr;
+ z-index:1;
+ left:13px;
+ bottom:78px;
+ display:flex;
+ align-items:center;
+ gap:8px;
+ width:max-content;
+ max-width:calc(100% - 26px);
+}
+.govmap-position-control .iconbutton {
+ flex:none;
+ width:52px;
+ height:52px;
+ border-radius:12px;
+ border:1px solid #c4d2df;
+ background:#f7fbff;
+ color:#155eaa;
+ box-shadow:0 3px 12px #10203440;
+}
+.govmap-position-message {
+ padding:7px 9px;
+ border-radius:9px;
+ background:#f7fbff;
+ color:#203449;
+ font-size:12px;
+ line-height:1.3;
+}
+html[data-theme=dark] .govmap-position-control .iconbutton,
+html[data-theme=dark] .govmap-position-message {background:#23344d;color:#e4effa;border-color:#496283}
+html[data-theme=dark] .govmap-viewer {background:#1b2b40;color:#e4effa}
+.phone[dir=rtl] .map-mode-switch{direction:rtl}
+@media(max-width:360px){.map-mode-switch button{padding-inline:8px;font-size:9px}}
+
+.legend.local-antiquities{display:grid;gap:4px;max-width:calc(100% - 90px);text-align:start}
+.legend.local-antiquities span{display:flex;align-items:center;gap:6px}
+.map-wrap .legend {pointer-events:auto}
+.legend-mini.legend-zone,.legend-sample.legend-zone {
+ border:2px solid var(--zone-swatch);
+ background:color-mix(in srgb,var(--zone-swatch) 23%,transparent);
+}
+.legend-mini.legend-zone.temporary,.legend-sample.legend-zone.temporary {border-style:dashed}
+.legend-mini.legend-zone {width:10px;height:10px}
+.result.zone-unknown .result-icon {background:#e2e6ea;color:#4f5b68}
+html[data-theme=dark] .result.zone-unknown .result-icon {background:#303c4c;color:#d1dae5}
+.result.nature-result .result-icon{background:#daf5fa;color:#13708a}
+@media(max-width:520px){
+ .native-app.development-map .zone-demo .map-mode-switch,
+ .native-app.development-map .zone-demo .govmap-launch,
+ .native-app.development-map .zone-demo .temporal-button {display:none}
+}
